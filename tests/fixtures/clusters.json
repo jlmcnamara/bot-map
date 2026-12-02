@@ -1,0 +1,27 @@
+{
+ "clusters": [
+  {
+   "key": "one",
+   "name": "Cluster One",
+   "color": "#ff0000",
+   "bots": [
+    "aaaaaaaa",
+    "bbbbbbbb"
+   ]
+  },
+  {
+   "key": "two",
+   "name": "Cluster Two",
+   "color": "#00ff00",
+   "bots": [
+    "dddddddd"
+   ]
+  },
+  {
+   "key": "other",
+   "name": "Other / unsorted",
+   "color": "#94a3b8",
+   "bots": []
+  }
+ ]
+}

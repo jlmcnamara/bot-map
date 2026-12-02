@@ -1,0 +1,5 @@
+state/
+pages-site/
+__pycache__/
+*.pyc
+*.tmp

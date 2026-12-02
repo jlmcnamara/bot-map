@@ -1,0 +1,8 @@
+{"ts":1799999900000,"type":"shell","command":"python3 -c 'print(open(\"/etc/passwd\").read())' --token=abc"}
+{"ts":1799999800000,"type":"shell","program":"weirdtool --secret"}
+{"ts":1799999700000,"type":"browser","url":"https://github.com/someone/private-repo?tab=x"}
+{"ts":1799999600000,"type":"browser","url":"https://evil.example.net/x"}
+{"ts":1799999500000,"type":"integration","server":"gmail","tool":"search_threads","args":{"q":"SECRET-QUERY"}}
+{"ts":1799999400000,"type":"routine","title":"SECRET AUTOMATION TITLE"}
+not json at all
+{"ts":1799999300000,"type":"mystery","text":"SECRET-AUDIT-TEXT"}

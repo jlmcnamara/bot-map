@@ -1,0 +1,30 @@
+{
+ "projects": [
+  {
+   "slug": "approved-demo",
+   "name": "Approved Demo",
+   "bots": [
+    "aaaaaaaa",
+    "bbbbbbbb",
+    "zzzzzzzz"
+   ]
+  },
+  {
+   "slug": "empty-demo",
+   "name": "Empty Demo",
+   "bots": []
+  },
+  {
+   "slug": "unapproved-demo",
+   "name": "Unapproved",
+   "bots": [
+    "aaaaaaaa"
+   ]
+  },
+  {
+   "slug": "tok_Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0Lm",
+   "name": "Token slug",
+   "bots": []
+  }
+ ]
+}

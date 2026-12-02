@@ -1,0 +1,54 @@
+{
+  "clusters": [
+    {
+      "key": "command",
+      "name": "Command center",
+      "color": "#f5a524",
+      "bots": [
+        "d5e71be0",
+        "1aad47ab"
+      ]
+    },
+    {
+      "key": "family",
+      "name": "Family & life",
+      "color": "#34d399",
+      "bots": [
+        "be254320",
+        "b99e2b77"
+      ]
+    },
+    {
+      "key": "career",
+      "name": "Career",
+      "color": "#60a5fa",
+      "bots": [
+        "19f09260"
+      ]
+    },
+    {
+      "key": "creative",
+      "name": "Creative & play",
+      "color": "#f472b6",
+      "bots": [
+        "31936fe2",
+        "5a1e3ceb"
+      ]
+    },
+    {
+      "key": "utilities",
+      "name": "Utilities",
+      "color": "#a78bfa",
+      "bots": [
+        "06554de8",
+        "5dd4c1ad"
+      ]
+    },
+    {
+      "key": "other",
+      "name": "Other / unsorted",
+      "color": "#94a3b8",
+      "bots": []
+    }
+  ]
+}

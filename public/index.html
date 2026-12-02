@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Bot map</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bot map</h1>
+  <span id="live" class="badge off"><i></i>LOADING</span>
+  <div id="stats" class="stats"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search bots" autocomplete="off" aria-label="Search bots">
+    <select id="cl" aria-label="Filter by group"><option value="all">All groups</option></select>
+    <span class="nav"><a href="./" class="on">Map</a> <a href="list.html">List</a> <a href="constellation.html">Graph</a></span>
+  </div>
+</header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="legend"></div>
+  <div id="results"></div>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zhome" aria-label="Reset view">&#8962;</button></div>
+  <div id="tip"></div>
+  <div id="ticker"></div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var B = BotMap, L = null, stage = null, filterKey = "all", query = "";
+  var q = document.getElementById("q"), cl = document.getElementById("cl"), res = document.getElementById("results");
+
+  function dimmed(n) {
+    return (filterKey !== "all" && n.hub.key !== filterKey) || !B.match(n.bot, query);
+  }
+  function legend(f) {
+    var lg = document.getElementById("legend"); lg.textContent = "";
+    f.clusters.forEach(function (c) {
+      var s = B.el("span"), i = B.el("i"); i.style.background = c.color;
+      s.appendChild(i); s.appendChild(document.createTextNode(c.name)); lg.appendChild(s);
+    });
+  }
+  function results() {
+    res.textContent = "";
+    if (!query.trim() || !L) return;
+    L.nodes.filter(function (n) { return B.match(n.bot, query); }).slice(0, 6).forEach(function (n) {
+      var b = B.el("button", null, n.bot.name + " · " + n.hub.name);
+      b.onclick = function () { pick(n); };
+      res.appendChild(b);
+    });
+  }
+  function pick(n) {
+    stage.zoomTo(n.x, n.y, 2.4); stage.select(n); res.textContent = "";
+  }
+  function build(f) { L = B.layout(f); legend(f); B.fillClusterSelect(cl, f); results(); }
+
+  q.addEventListener("input", function () { query = q.value; results(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && L) { var m = L.nodes.filter(function (n) { return B.match(n.bot, query); }); if (m.length) pick(m[0]); }
+  });
+  cl.addEventListener("change", function () {
+    filterKey = cl.value;
+    if (filterKey === "all") { stage.select(null); stage.home(); return; }
+    var h = L.hubs.filter(function (x) { return x.key === filterKey; })[0];
+    if (h) { stage.select(null); stage.zoomTo(h.x, h.y, 1.9); }
+  });
+
+  stage = B.stage(document.getElementById("cv"), {
+    W: B.W, H: B.H,
+    nodes: function () { return L ? L.nodes.filter(function (n) { return !dimmed(n); }) : []; },
+    tipFor: B.tipFor,
+    draw: function (ctx, t, k, sel) {
+      if (!L) return;
+      var hs = L.hubs;
+      ctx.lineWidth = 1 / k;
+      ctx.strokeStyle = "rgba(140,160,210,.10)";
+      hs.forEach(function (h, i) {
+        var nx = hs[(i + 1) % hs.length];
+        ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(nx.x, nx.y); ctx.stroke();
+      });
+      hs.forEach(function (h) {
+        var off = filterKey !== "all" && h.key !== filterKey;
+        ctx.globalAlpha = off ? 0.15 : 1;
+        h.bots.forEach(function (n) {
+          ctx.strokeStyle = B.hexA(h.color, 0.28); ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(n.x, n.y); ctx.stroke();
+        });
+        ctx.fillStyle = B.hexA(h.color, 0.18); ctx.strokeStyle = h.color; ctx.lineWidth = 2 / k;
+        ctx.beginPath(); ctx.arc(h.x, h.y, 24, 0, 6.2832); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = h.color; ctx.font = "600 " + (12 / k) + "px system-ui,sans-serif"; ctx.textAlign = "center";
+        ctx.lineWidth = 4 / k; ctx.strokeStyle = "#070b14"; ctx.strokeText(h.name, h.x, h.y - 36); ctx.fillText(h.name, h.x, h.y - 36);
+        ctx.globalAlpha = 1;
+      });
+      L.nodes.forEach(function (n) { B.drawNode(ctx, n, t, k, dimmed(n), sel === n); });
+    }
+  });
+
+  B.start(function (f, changed) {
+    B.renderStats(f); B.renderTicker(f);
+    if (changed || !L) build(f);
+    else { // timestamps only: refresh bot objects in place, keep layout and DOM
+      var byId = {}; f.bots.forEach(function (b) { byId[b.id] = b; });
+      L.nodes.forEach(function (n) { if (byId[n.id]) n.bot = byId[n.id]; });
+    }
+  });
+})();
+</script>
+</body>
+</html>

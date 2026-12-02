@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Bot constellation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bot map</h1>
+  <span id="live" class="badge off"><i></i>LOADING</span>
+  <div id="stats" class="stats"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search bots" autocomplete="off" aria-label="Search bots">
+    <select id="cl" aria-label="Filter by group"><option value="all">All groups</option></select>
+    <span class="nav"><a href="./">Map</a> <a href="list.html">List</a> <a href="constellation.html" class="on">Graph</a></span>
+  </div>
+</header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="legend"></div>
+  <div id="results"></div>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zhome" aria-label="Reset view">&#8962;</button></div>
+  <div id="tip"></div>
+  <div id="ticker"></div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var B = BotMap, L = null, stage, filterKey = "all", query = "";
+  var q = document.getElementById("q"), cl = document.getElementById("cl"), res = document.getElementById("results");
+  var CX = B.W / 2, CY = B.H / 2;
+
+  function dimmed(n) { return (filterKey !== "all" && n.hub.key !== filterKey) || !B.match(n.bot, query); }
+  // bots on an outer ring grouped by cluster; approved projects on an inner ring
+  function build(f) {
+    var nodes = [], arcs = [], pr = [], byId = {}, total = f.bots.length || 1, i = 0;
+    f.clusters.forEach(function (c) {
+      var a0 = -Math.PI / 2 + i * 2 * Math.PI / total, hub = { key: c.key, name: c.name, color: c.color };
+      c.bots.forEach(function (id) {
+        var b = f.bots.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+        var a = -Math.PI / 2 + i * 2 * Math.PI / total;
+        var n = { id: id, bot: b, hub: hub, color: c.color, x: CX + 270 * Math.cos(a), y: CY + 270 * Math.sin(a),
+          r: 7 + Math.min(8, 1.6 * Math.log2(1 + b.events_24h)), a: a };
+        byId[id] = n; nodes.push(n); i++;
+      });
+      if (c.bots.length) arcs.push({ hub: hub, a0: a0 - 0.12, a1: -Math.PI / 2 + (i - 1) * 2 * Math.PI / total + 0.12 });
+    });
+    f.projects.forEach(function (p, j) {
+      var m = f.projects.length, a = -Math.PI / 2 + j * 2 * Math.PI / m;
+      var px = m === 1 ? CX : CX + 95 * Math.cos(a), py = m === 1 ? CY : CY + 95 * Math.sin(a);
+      pr.push({ p: p, x: px, y: py, links: p.bots.map(function (id) { return byId[id]; }).filter(Boolean) });
+    });
+    L = { nodes: nodes, arcs: arcs, projects: pr };
+    B.fillClusterSelect(cl, f); legend(f); results();
+  }
+  function legend(f) {
+    var lg = document.getElementById("legend"); lg.textContent = "";
+    f.clusters.forEach(function (c) {
+      var s = B.el("span"), e = B.el("i"); e.style.background = c.color;
+      s.appendChild(e); s.appendChild(document.createTextNode(c.name)); lg.appendChild(s);
+    });
+    lg.appendChild(B.el("span", null, "◆ approved project"));
+  }
+  function results() {
+    res.textContent = ""; if (!query.trim() || !L) return;
+    L.nodes.filter(function (n) { return B.match(n.bot, query); }).slice(0, 6).forEach(function (n) {
+      var b = B.el("button", null, n.bot.name + " · " + n.hub.name);
+      b.onclick = function () { stage.zoomTo(n.x, n.y, 2.4); stage.select(n); res.textContent = ""; };
+      res.appendChild(b);
+    });
+  }
+  q.addEventListener("input", function () { query = q.value; results(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && L) { var m = L.nodes.filter(function (n) { return B.match(n.bot, query); }); if (m.length) { stage.zoomTo(m[0].x, m[0].y, 2.4); stage.select(m[0]); res.textContent = ""; } }
+  });
+  cl.addEventListener("change", function () {
+    filterKey = cl.value; stage.select(null);
+    if (filterKey === "all") { stage.home(); return; }
+    var m = L.nodes.filter(function (n) { return n.hub.key === filterKey; });
+    if (m.length) { var x = 0, y = 0; m.forEach(function (n) { x += n.x; y += n.y; }); stage.zoomTo(x / m.length, y / m.length, 1.8); }
+  });
+
+  stage = B.stage(document.getElementById("cv"), {
+    W: B.W, H: B.H,
+    nodes: function () { return L ? L.nodes.filter(function (n) { return !dimmed(n); }) : []; },
+    tipFor: B.tipFor,
+    draw: function (ctx, t, k, sel) {
+      if (!L) return;
+      ctx.lineWidth = 1 / k;
+      ctx.strokeStyle = "rgba(140,160,210,.07)"; ctx.beginPath(); ctx.arc(CX, CY, 270, 0, 6.2832); ctx.stroke();
+      L.arcs.forEach(function (a) {
+        ctx.strokeStyle = B.hexA(a.hub.color, filterKey === "all" || filterKey === a.hub.key ? 0.8 : 0.15); ctx.lineWidth = 5 / k;
+        ctx.beginPath(); ctx.arc(CX, CY, 310, a.a0, a.a1); ctx.stroke();
+        var m = (a.a0 + a.a1) / 2; ctx.fillStyle = a.hub.color; ctx.font = "600 " + (12 / k) + "px system-ui,sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(a.hub.name, CX + 335 * Math.cos(m), CY + 335 * Math.sin(m) + 4 / k);
+      });
+      // same-cluster chords
+      ctx.lineWidth = 1 / k;
+      L.nodes.forEach(function (n, i) { var nx = L.nodes[i + 1]; if (nx && nx.hub === n.hub) { ctx.strokeStyle = B.hexA(n.color, 0.25); ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(nx.x, nx.y); ctx.stroke(); } });
+      L.projects.forEach(function (pj) {
+        pj.links.forEach(function (n) { ctx.strokeStyle = "rgba(230,237,247,.35)"; ctx.beginPath(); ctx.moveTo(pj.x, pj.y); ctx.lineTo(n.x, n.y); ctx.stroke(); });
+        ctx.fillStyle = "#e6edf7"; ctx.beginPath(); ctx.moveTo(pj.x, pj.y - 13); ctx.lineTo(pj.x + 13, pj.y); ctx.lineTo(pj.x, pj.y + 13); ctx.lineTo(pj.x - 13, pj.y); ctx.closePath(); ctx.fill();
+        ctx.textAlign = "center"; ctx.font = "600 " + (12 / k) + "px system-ui,sans-serif"; ctx.fillText(pj.p.name, pj.x, pj.y + 28 / k);
+        if (!pj.links.length) { ctx.fillStyle = "#8a98b3"; ctx.font = (11 / k) + "px system-ui,sans-serif"; ctx.fillText("No bots linked yet", pj.x, pj.y + 42 / k); }
+      });
+      if (!L.projects.length) { ctx.fillStyle = "#8a98b3"; ctx.font = (13 / k) + "px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("No approved projects yet", CX, CY); }
+      L.nodes.forEach(function (n) { B.drawNode(ctx, n, t, k, dimmed(n), sel === n); });
+    }
+  });
+  B.start(function (f, changed) {
+    B.renderStats(f); B.renderTicker(f);
+    if (changed || !L) build(f);
+    else { var byId = {}; f.bots.forEach(function (b) { byId[b.id] = b; }); L.nodes.forEach(function (n) { if (byId[n.id]) n.bot = byId[n.id]; }); }
+  });
+})();
+</script>
+</body>
+</html>

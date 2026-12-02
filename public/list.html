@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Bot list</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bot map</h1>
+  <span id="live" class="badge off"><i></i>LOADING</span>
+  <div id="stats" class="stats"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search bots" autocomplete="off" aria-label="Search bots">
+    <select id="cl" aria-label="Filter by group"><option value="all">All groups</option></select>
+    <span class="nav"><a href="./">Map</a> <a href="list.html" class="on">List</a> <a href="constellation.html">Graph</a></span>
+  </div>
+</header>
+<div class="scroll" id="list"></div>
+<div id="ticker" style="position:static;padding:6px 14px"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var B = BotMap, F = null, q = document.getElementById("q"), cl = document.getElementById("cl"), root = document.getElementById("list");
+  function render() {
+    root.textContent = "";
+    if (!F) return;
+    var shown = 0;
+    F.clusters.forEach(function (c) {
+      if (cl.value !== "all" && cl.value !== c.key) return;
+      var bots = F.bots.filter(function (b) { return b.cluster === c.key && B.match(b, q.value); });
+      if (!bots.length) return;
+      root.appendChild(B.el("div", "sec", c.name));
+      var grid = B.el("div", "cards");
+      bots.forEach(function (b) {
+        var card = B.el("div", "card"); card.style.setProperty("--c", c.color);
+        card.appendChild(B.el("h3", null, b.name));
+        card.appendChild(B.el("p", null, b.role));
+        card.appendChild(B.el("div", "k", "Last active: " + B.time(b.last_active_ts) + (b.last_active_ts ? " (" + B.ago(b.last_active_ts) + ")" : "")));
+        card.appendChild(B.el("div", "k", b.events_24h + " events / 24h · " + b.events_1h + " / 1h · " + b.routines + " routine" + (b.routines === 1 ? "" : "s")));
+        card.appendChild(B.el("div", "dn", b.doing + " · " + ({pulse: "active now", glow: "active today", dim: "quiet"})[B.state(b)]));
+        grid.appendChild(card); shown++;
+      });
+      root.appendChild(grid);
+    });
+    if (!shown) root.appendChild(B.el("div", "empty", "No bots match."));
+  }
+  q.addEventListener("input", render); cl.addEventListener("change", render);
+  B.start(function (f, changed) {
+    F = f; B.renderStats(f); B.renderTicker(f);
+    if (changed) { B.fillClusterSelect(cl, f); }
+    render();
+  });
+})();
+</script>
+</body>
+</html>
